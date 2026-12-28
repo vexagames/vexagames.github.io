@@ -18,6 +18,7 @@ main{flex:1;padding:44px 0 56px}
 .hero p{font-size:20px;color:var(--soft);margin-top:14px;max-width:560px}
 h2.section{font-size:24px;margin:52px 0 16px}
 .game{display:grid;grid-template-columns:1fr;background:var(--card);border:2px solid var(--line);border-radius:26px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.game+.game{margin-top:28px}
 .game img.banner{display:block;width:100%;height:auto}
 .game .body{padding:22px;display:flex;gap:18px;align-items:flex-start}
 .game img.icon{width:84px;height:84px;border-radius:20px;flex:none;box-shadow:0 6px 0 rgba(0,0,0,.3)}
@@ -26,6 +27,8 @@ h2.section{font-size:24px;margin:52px 0 16px}
 .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .tag{font-size:14px;font-weight:600;padding:4px 12px;border-radius:999px;background:rgba(0,0,0,.3)}
 .tag.soon{background:var(--gold);color:#3a2000}
+.tag.play{background:var(--green);color:#063a12;text-decoration:none}
+.tag.play:hover{filter:brightness(1.08)}
 .links{margin-top:14px;display:flex;flex-wrap:wrap;gap:16px;font-weight:600}
 .contact{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:22px}
 .contact p{color:var(--soft)}
