@@ -24,6 +24,7 @@
 html,body{height:100%;overflow:hidden;background:#1e1b4b;font-family:'Fredoka',system-ui,sans-serif;color:#fff}
 canvas{position:fixed;inset:0;display:block;touch-action:none}
 .hidden{display:none!important}
+.gone{visibility:hidden}
 button{font-family:inherit;border:0;cursor:pointer;color:#fff;font-weight:700}
 button:active{transform:translateY(2px)}
 :focus-visible{outline:3px solid #ffd23f;outline-offset:3px}
@@ -73,6 +74,7 @@ h1 small{display:block;font-size:13px;font-weight:500;opacity:.75;text-shadow:no
 #toast.show{opacity:1}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 @media (min-width:700px) and (min-height:640px){#done{bottom:20px;border-radius:26px}}
+@media (min-width:1240px) and (min-height:481px){#done{left:calc(50% + 300px);right:auto;bottom:auto;top:50%;translate:0 -50%;width:320px;margin:0;border-radius:26px}}
 @media (max-height:680px){#rules{margin-top:6px;font-size:14px}.tool{height:58px}#done{padding-top:14px}#stars svg{width:26px;height:26px}#time{font-size:40px;margin-top:2px}#note{margin-top:4px;font-size:15px}#share{margin-top:12px;font-size:19px;padding:11px}#week{margin-top:13px}#next{margin-top:9px}.foot a{padding-top:6px}}
 @media (max-height:480px){#rules,#priv{display:none}#tools{left:auto;right:14px;top:0;bottom:0;flex-direction:column}#done{left:auto;right:0;width:46%;border-radius:26px 0 0 0}}
 @media (prefers-reduced-motion:reduce){#done{animation:none}}
@@ -301,8 +303,8 @@ function load() {
   if (has.arrow && !S.known.arrow) tips.push('<span><svg class="ic" viewBox="0 0 24 24"><path d="M5 6.500l5.500 5.500L5 17.500M13 6.500l5.500 5.500-5.500 5.500"/></svg>Go straight through</span>');
   if (has.portal && !S.known.portal) tips.push('<span><svg class="ic" viewBox="0 0 24 24" style="color:#b388ff"><path d="M12 3a9 9 0 0 1 9 9M12 21a9 9 0 0 1-9-9M12 7a5 5 0 0 1 5 5M12 17a5 5 0 0 1-5-5"/></svg>Jump to the other one</span>');
   $('rules').innerHTML = [friend ? `<span style="color:#ffd23f">Your friend: ${clockText(friend.sec)}, ${count(friend.hints, 'hint')}. Beat it!</span>` : '', S.last ? '' : '<span>Fill every box with one line.</span>', tips.join('')].filter(Boolean).join('<br>');
-  showStreak(); state = S.cur.done ? 'done' : 'play'; $('tools').classList.toggle('hidden', S.cur.done); $('priv').classList.toggle('hidden', S.cur.done); $('done').classList.add('hidden');
-  $('live').classList.toggle('hidden', S.cur.done); $('rules').classList.toggle('hidden', S.cur.done); showLive();
+  showStreak(); state = S.cur.done ? 'done' : 'play'; for (const id of ['tools', 'priv', 'live', 'rules']) $(id).classList.toggle('gone', S.cur.done); $('done').classList.add('hidden');
+  showLive();
   if (S.cur.done) showDone();
 }
 const liveStreak = () => S.last >= DAY - 1 ? S.streak : 0; // a missed day breaks it
@@ -345,13 +347,13 @@ function useHint() {
 function win() {
   state = 'won'; winT = 0; dragging = false; S = afterSolve(S, S.cur); S.cur.done = true; if (LV.arrow.some(a => a >= 0)) S.known.arrow = 1; if (LV.portal.some(p => p >= 0)) S.known.portal = 1; save();
   sfx.win(); showStreak(); track('solve');
-  $('tools').classList.add('hidden'); $('priv').classList.add('hidden'); $('live').classList.add('hidden'); setTimeout(() => { if (state === 'won') { state = 'done'; showDone(); } }, 1100);
+  for (const id of ['tools', 'priv', 'live', 'rules']) $(id).classList.add('gone'); // still take up their space, so the board stays where it is
+  setTimeout(() => { if (state === 'won') { state = 'done'; showDone(); } }, 1100);
 }
 
 /* ---------- result ---------- */
 function showDone() {
   const c = S.cur, n = starsFor(c), wd = weekday(DAY);
-  $('rules').classList.add('hidden');
   $('stars').innerHTML = [1, 2, 3].map(k => `<svg class="${k <= n ? 'on' : ''}" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.300l2.900 6.200 6.800.8-5 4.600 1.300 6.700-6-3.300-6 3.300 1.300-6.700-5-4.600 6.800-.8z"/></svg>`).join('');
   $('stars').setAttribute('aria-label', n + ' of 3 stars');
   $('note').textContent = friend ? versus(c, friend) : S.note || '';
@@ -425,9 +427,10 @@ const col = (k, dl = 0) => { const t = LV.free > 1 ? k / (LV.free - 1) : 0; retu
 const center = i => [ox + (i % LV.w + 0.5) * cs, oy + (((i / LV.w) | 0) + 0.5) * cs];
 function rr(x, y, w, h, r, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
 function dot(x, y, r, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
+// The board's size and place never depend on the result: it must not move when the puzzle is solved.
 function layout() {
-  const side = VH <= 480, under = $('live').classList.contains('hidden') ? 34 : 58, sheet = !$('done').classList.contains('hidden'), top = $('top').offsetHeight + 12;
-  const right = side ? (sheet ? VW * 0.46 : 100) : 0, bot = side ? under : (sheet ? VH - $('done').offsetTop : VH - $('undo').getBoundingClientRect().top) + under;
+  const side = VH <= 480, top = $('top').offsetHeight + 12;
+  const right = side ? 100 : 0, bot = (side ? 0 : VH - $('undo').getBoundingClientRect().top) + 58;
   const aw = Math.min(VW - right, 560) - 24, ah = VH - top - bot;
   cs = Math.max(12, Math.floor(Math.min(aw / LV.w, ah / LV.h, 72))); ox = (VW - right - cs * LV.w) / 2; oy = top + (ah - cs * LV.h) / 2;
   const f = $('fill'), w = cs * LV.w; f.style.left = ox + 'px'; f.style.width = w + 'px'; f.style.top = oy + cs * LV.h + 12 + 'px'; const l = $('live'); l.style.left = ox + 'px'; l.style.width = w + 'px'; l.style.top = oy + cs * LV.h + 26 + 'px'; f.firstChild.style.width = path.length / LV.free * 100 + '%';
